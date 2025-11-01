@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Demo 管理</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { font-family: sans-serif; margin: 2em; }
+        button { margin-left: 0.5em; }
+        ul { list-style: none; padding: 0; }
+        li { margin: 0.5em 0; }
+    </style>
+</head>
+<body>
+<h2>Demo 列表</h2>
+<div class="row">
+    <label for="newName">新名称：</label>
+    <input id="newName" placeholder="请输入名称">
+    <button id="addButton">添加</button>
+</div>
+<ul id="list"></ul>
+
+<script>
+    const API = '/API/Demo';
+    const listEl = document.getElementById('list');
+    const inputEl = document.getElementById('newName');
+    const addBtn  = document.getElementById('addButton');
+
+    // 加载列表
+    async function load() {
+      const res = await fetch(API);
+      const data = await res.json();
+      // console.log("后端返回：", data);
+
+      listEl.innerHTML = '';
+
+      data.forEach(t => {
+        const li = document.createElement('li');
+        const ID = t.ID;
+        const Name = t.Name;
+
+        const nameEl = document.createElement('span');
+        nameEl.textContent = `#${ID} ${Name}`;
+
+        // 修改
+        const edit = document.createElement('button');
+        edit.textContent = '改名';
+        edit.onclick = async () => {
+          const nn = prompt('新名称：', Name);
+          if (nn === null) return;
+          const value = nn.trim();
+          if (!value) return alert('名称不能为空');
+
+          const res = await fetch(`${API}/${ID}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ Name: value })
+          });
+          const result = await res.json();
+          if (result.error) return alert(result.error);
+          load();
+        };
+
+        // 删除
+        const del = document.createElement('button');
+        del.textContent = '删除';
+        del.onclick = async () => {
+          await fetch(`${API}/${ID}`, { method: 'DELETE' });
+          load();
+        };
+
+        li.append(nameEl, ' ', edit, ' ', del);
+        listEl.appendChild(li);
+      });
+    }
+
+    // 添加
+    addBtn.onclick = async () => {
+      const value = inputEl.value.trim();
+      if (!value) return alert('名称不能为空');
+
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ Name: value })
+      });
+      const result = await res.json();
+      if (result.error) return alert(result.error);
+
+      inputEl.value = '';
+      load();
+    };
+
+    load();
+</script>
+</body>
+</html>
